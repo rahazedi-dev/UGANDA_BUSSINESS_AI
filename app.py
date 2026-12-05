@@ -177,9 +177,9 @@ CONVERSATION:
 
 Answer the latest user question.
 """
-   try:
-        api_key = st.secrets["GOOGLE_API_KEY"]
-        client = genai.Client(api_key=api_key)
+try:
+    api_key = st.secrets["GOOGLE_API_KEY"]
+    client = genai.Client(api_key=api_key)
 
         with st.chat_message("assistant"):
             with st.spinner("Uganda Business AI is thinking..."):
