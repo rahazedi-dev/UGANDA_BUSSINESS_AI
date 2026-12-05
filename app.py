@@ -184,7 +184,7 @@ Answer the latest user question.
         with st.chat_message("assistant"):
             with st.spinner("Uganda Business AI is thinking..."):
                 response = client.models.generate_content(
-                    model="gemini-3.8-flash",
+                    model="gemini-2.5-flash",
                     contents=prompt
                 )
 
