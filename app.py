@@ -1,4 +1,6 @@
+
 import streamlit as st
+from google import genai
 
 st.set_page_config(
     page_title="Uganda Business AI",
@@ -6,68 +8,103 @@ st.set_page_config(
 )
 
 st.title("🇺🇬 Uganda Business AI")
+st.subheader("Your AI Business Assistant")
 
-st.subheader("Your business assistant")
+st.write("Ask me anything about your business.")
 
-st.write(
-    "Welcome to Uganda Business AI. "
-    "This application helps Ugandan businesses "
-    "understand their sales, expenses and profits."
+business = st.text_input(
+    "Business name",
+    "Kampala Shop"
 )
-
-st.header("Business information")
-
-business_name = st.text_input(
-    "Enter your business name"
-)
-
-location = st.text_input(
-    "Where is your business located?",
-    "Kampala"
-)
-
-st.header("Financial information")
 
 sales = st.number_input(
     "Total sales (UGX)",
-    min_value=0
+    min_value=0,
+    value=5000000
 )
 
 cost = st.number_input(
     "Cost of goods (UGX)",
-    min_value=0
+    min_value=0,
+    value=3000000
 )
 
 expenses = st.number_input(
     "Operating expenses (UGX)",
-    min_value=0
+    min_value=0,
+    value=1000000
 )
 
-if st.button("Calculate my profit"):
+profit = sales - cost - expenses
 
-    gross_profit = sales - cost
-    net_profit = gross_profit - expenses
+st.metric("Net profit", f"UGX {profit:,.0f}")
 
-    st.subheader("Your business report")
+st.divider()
 
-    st.write("Business:", business_name)
-    st.write("Location:", location)
+st.header("🤖 Ask your AI")
 
-    st.metric(
-        "Gross profit",
-        f"UGX {gross_profit:,.0f}"
-    )
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-    st.metric(
-        "Net profit",
-        f"UGX {net_profit:,.0f}"
-    )
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.write(msg["content"])
 
-    if net_profit > 0:
-        st.success("Your business is profitable.")
+question = st.chat_input("Ask your business question")
 
-    elif net_profit == 0:
-        st.warning("Your business is breaking even.")
+if question:
 
-    else:
-        st.error("Your business is making a loss.")
+    st.session_state.messages.append({
+        "role": "user",
+        "content": question
+    })
+
+    with st.chat_message("user"):
+        st.write(question)
+
+    try:
+        api_key = st.secrets["GOOGLE_API_KEY"]
+
+        client = genai.Client(api_key=api_key)
+
+        prompt = f"""
+        You are Uganda Business AI.
+
+        Help businesses in Uganda.
+
+        Business: {business}
+        Sales: UGX {sales:,.0f}
+        Cost: UGX {cost:,.0f}
+        Expenses: UGX {expenses:,.0f}
+        Net profit: UGX {profit:,.0f}
+
+        Answer this question:
+        {question}
+
+        Give clear, practical business advice.
+        Use UGX currency.
+        Never invent Ugandan tax rules or supplier prices.
+        """
+
+        with st.spinner("AI is thinking..."):
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt
+            )
+
+        answer = response.text
+
+        with st.chat_message("assistant"):
+            st.write(answer)
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer
+        })
+
+    except Exception:
+        st.error(
+            "AI connection failed. Check your API key "
+            "and Gemini API access."
+        )
+
