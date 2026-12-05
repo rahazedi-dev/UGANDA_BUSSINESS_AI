@@ -107,4 +107,3 @@ if question:
             "AI connection failed. Check your API key "
             "and Gemini API access."
         )
-
